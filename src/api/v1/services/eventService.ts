@@ -6,7 +6,12 @@ const allowedCategory = new Set(["conference", "workshop", "meetup", "webinar"])
 
 export const eventService = {
     create(payload: Partial<CreateEventRequest>): { error?: string; data?: EventEntity } {
-        const { name, date, capacity, registrationCount = 0, status, category } = payload;
+        const { name } = payload;
+
+        if (!name) {
+            return { error: "Validation error: \\name\\ is required" };
+        }
+
         const data = eventRepository.create(payload as CreateEventRequest);
         return { data };
     },

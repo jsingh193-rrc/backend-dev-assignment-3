@@ -1,11 +1,20 @@
-import express, { Express } from "express";
+import express, { Application, Request, Response } from "express";
 
-// Initialize Express application
-const app: Express = express();
+const app: Application = express();
 
-// Define a route
+app.use(express.json());
+
 app.get("/", (req, res) => {
     res.send("Hello, World!");
+});
+
+app.get("/api/v1/health", (_req: Request, res: Response) => {
+    return res.status(200).json({
+        status: "OK",
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+        version: "1.0.0",
+    });
 });
 
 export default app;

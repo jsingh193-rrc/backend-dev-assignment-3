@@ -1,4 +1,5 @@
 import express, { Application, Request, Response } from "express";
+import v1Routes from "./api/v1/routes";
 
 const app: Application = express();
 
@@ -16,5 +17,8 @@ app.get("/api/v1/health", (_req: Request, res: Response) => {
         version: "1.0.0",
     });
 });
+
+app.use("/api/v1", v1Routes);
+
 
 export default app;

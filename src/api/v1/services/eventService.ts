@@ -26,6 +26,12 @@ const createEventSchema = Joi.object({
     }),
 }).rename("registerationCount", "registrationCount", { ignoreUndefined: true }).unknown(true);
 
+const eventIdSchema = Joi.string().pattern(/^evt_\d{6}$/).required().messages({
+    "string.empty": "Validation error: \"id\" is required",
+    "string.pattern.base": "Validation error: \"id\" must be in format evt_000001",
+    "any.required": "Validation error: \"id\" is required",
+});
+
 export const eventService = {
     create(payload: Partial<CreateEventRequest>): { error?: string; data?: EventEntity } {
         const { error } = createEventSchema.validate(payload);
@@ -40,5 +46,21 @@ export const eventService = {
 
     getAll(): EventEntity[] {
         return eventRepository.getAll();
+    },
+
+    getById(id: string): { error?: string; notFound?: boolean; data?: EventEntity } {
+        const { error } = eventIdSchema.validate(id);
+
+        if (error) {
+            return { error: error.message };
+        }
+
+        const event = eventRepository.getById(id);
+
+        if (!event) {
+            return { notFound: true };
+        }
+
+        return { data: event };
     },
 };

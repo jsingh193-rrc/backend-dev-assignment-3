@@ -31,4 +31,8 @@ export const eventRepository = {
     getAll(): EventEntity[] {
         return events;
     },
+
+    getById(id: string): EventEntity | undefined {
+        return events.find((event) => event.id === id);
+    },
 };

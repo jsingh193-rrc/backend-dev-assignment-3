@@ -1,15 +1,23 @@
+import Joi from "joi";
 import { CreateEventRequest, EventEntity } from "../models/eventModel";
 import { eventRepository } from "../repositories/eventRepository";
 
-const allowedStatus = new Set(["active", "inactive", "cancelled"]);
-const allowedCategory = new Set(["conference", "workshop", "meetup", "webinar"]);
+const allowedStatus = new Set(["active", "cancelled", "completed"]);
+const allowedCategory = new Set(["conference", "workshop", "meetup", "seminar", "general"]);
+
+const createEventSchema = Joi.object({
+    name: Joi.string().required().messages({
+        "any.required": "Validation error: \\name\\ is required",
+        "string.empty": "Validation error: \\name\\ is required",
+    }),
+}).unknown(true);
 
 export const eventService = {
     create(payload: Partial<CreateEventRequest>): { error?: string; data?: EventEntity } {
-        const { name } = payload;
+        const { error } = createEventSchema.validate(payload);
 
-        if (!name) {
-            return { error: "Validation error: \\name\\ is required" };
+        if (error) {
+            return { error: error.message };
         }
 
         const data = eventRepository.create(payload as CreateEventRequest);

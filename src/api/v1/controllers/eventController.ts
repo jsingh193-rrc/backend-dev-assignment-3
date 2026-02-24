@@ -37,3 +37,19 @@ export const getEventById = (req: Request, res: Response): Response => {
 
     return res.status(200).json(result.data);
 };
+
+export const updateEvent = (req: Request, res: Response): Response => {
+    const rawId = req.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
+    const result = eventService.update(id ?? "", req.body);
+
+    if (result.error) {
+        return res.status(400).json({ message: result.error });
+    }
+
+    if (result.notFound) {
+        return res.status(404).json({ message: "Event not found" });
+    }
+
+    return res.status(200).json(result.data);
+};

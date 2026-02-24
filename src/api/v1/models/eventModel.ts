@@ -10,6 +10,15 @@ export interface CreateEventRequest {
     category: EventCategory;
 }
 
+export interface UpdateEventRequest {
+    name?: string;
+    date?: string;
+    capacity?: number;
+    registrationCount?: number;
+    status?: EventStatus;
+    category?: EventCategory;
+}
+
 export interface EventEntity {
     id: string;
     name: string;

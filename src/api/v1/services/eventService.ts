@@ -10,6 +10,9 @@ const createEventSchema = Joi.object({
         "any.required": "Validation error: \\name\\ is required",
         "string.empty": "Validation error: \\name\\ is required",
     }),
+    date: Joi.date().greater("now").messages({
+        "date.greater": "Validation error: \"date\" must be greater than \"now\"",
+    }),
     registrationCount: Joi.number().integer().max(Joi.ref("capacity")).messages({
         "number.max": "Validation error: \"registrationCount\" must be less than or equal to ref:capacity",
     }),

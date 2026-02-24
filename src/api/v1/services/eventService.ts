@@ -10,10 +10,13 @@ const createEventSchema = Joi.object({
         "any.required": "Validation error: \\name\\ is required",
         "string.empty": "Validation error: \\name\\ is required",
     }),
+    registrationCount: Joi.number().integer().max(Joi.ref("capacity")).messages({
+        "number.max": "Validation error: \"registrationCount\" must be less than or equal to ref:capacity",
+    }),
     category: Joi.string().valid(...Array.from(allowedCategory)).required().messages({
         "any.only": "Validation error: category must be one from \"conference\", \"workshop\", \"meetup\", \"seminar\", \"general\"",
     }),
-}).unknown(true);
+}).rename("registerationCount", "registrationCount", { ignoreUndefined: true }).unknown(true);
 
 export const eventService = {
     create(payload: Partial<CreateEventRequest>): { error?: string; data?: EventEntity } {

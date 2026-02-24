@@ -14,8 +14,11 @@ const createEventSchema = Joi.object({
     date: Joi.date().greater("now").messages({
         "date.greater": "Validation error: \"date\" must be greater than \"now\"",
     }),
-    registrationCount: Joi.number().integer().max(Joi.ref("capacity")).messages({
+    registrationCount: Joi.number().integer().min(5).max(Joi.ref("capacity")).messages({
         "number.max": "Validation error: \"registrationCount\" must be less than or equal to ref:capacity",
+    }),
+    capacity: Joi.number().integer().min(5).messages({
+        "number.min": "Validation error: \"capacity\" must be greater than or equal to 5"
     }),
     category: Joi.string().valid(...Array.from(allowedCategory)).required().messages({
         "any.only": "Validation error: category must be one from \"conference\", \"workshop\", \"meetup\", \"seminar\", \"general\"",

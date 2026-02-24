@@ -6,9 +6,10 @@ const allowedStatus = new Set(["active", "cancelled", "completed"]);
 const allowedCategory = new Set(["conference", "workshop", "meetup", "seminar", "general"]);
 
 const createEventSchema = Joi.object({
-    name: Joi.string().required().messages({
+    name: Joi.string().min(3).required().messages({
         "any.required": "Validation error: \\name\\ is required",
         "string.empty": "Validation error: \\name\\ is required",
+        "string.min": "Validation error: \"name\" length must be at least 3 characters long",
     }),
     date: Joi.date().greater("now").messages({
         "date.greater": "Validation error: \"date\" must be greater than \"now\"",

@@ -10,6 +10,9 @@ const createEventSchema = Joi.object({
         "any.required": "Validation error: \\name\\ is required",
         "string.empty": "Validation error: \\name\\ is required",
     }),
+    category: Joi.string().valid(...Array.from(allowedCategory)).required().messages({
+        "any.only": "Validation error: category must be one from \"conference\", \"workshop\", \"meetup\", \"seminar\", \"general\"",
+    }),
 }).unknown(true);
 
 export const eventService = {

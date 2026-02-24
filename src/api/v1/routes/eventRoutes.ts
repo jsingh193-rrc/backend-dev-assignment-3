@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { createEvent } from "../controllers/eventController";
+import { createEvent, getAllEvents } from "../controllers/eventController";
 
 const router = Router();
 
 router.post("/events", createEvent);
+router.get("/events", getAllEvents);
 
 export default router;

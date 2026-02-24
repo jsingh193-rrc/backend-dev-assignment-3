@@ -27,4 +27,8 @@ export const eventRepository = {
         events.push(event);
         return event;
     },
+
+    getAll(): EventEntity[] {
+        return events;
+    },
 };

@@ -18,7 +18,8 @@ const createEventSchema = Joi.object({
         "number.max": "Validation error: \"registrationCount\" must be less than or equal to ref:capacity",
     }),
     capacity: Joi.number().integer().min(5).messages({
-        "number.min": "Validation error: \"capacity\" must be greater than or equal to 5"
+        "number.min": "Validation error: \"capacity\" must be greater than or equal to 5",
+        "number.integer": "must be an integer"
     }),
     category: Joi.string().valid(...Array.from(allowedCategory)).required().messages({
         "any.only": "Validation error: category must be one from \"conference\", \"workshop\", \"meetup\", \"seminar\", \"general\"",
@@ -35,5 +36,9 @@ export const eventService = {
 
         const data = eventRepository.create(payload as CreateEventRequest);
         return { data };
+    },
+
+    getAll(): EventEntity[] {
+        return eventRepository.getAll();
     },
 };

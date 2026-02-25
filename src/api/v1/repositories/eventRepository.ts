@@ -56,4 +56,10 @@ export const eventRepository = {
         events[index] = updatedEvent;
         return updatedEvent;
     },
+
+    deleteById(id: string): EventEntity | undefined {
+        const index = events.findIndex((event) => event.id === id);
+        const [deletedEvent] = events.splice(index, 1);
+        return deletedEvent;
+    },
 };

@@ -54,38 +54,54 @@ const updateEventSchema = Joi.object({
 });
 
 export const eventService = {
-    create(payload: Partial<CreateEventRequest>): { error?: string; data?: EventEntity } {
+    async create(payload: Partial<CreateEventRequest>): Promise<{ error?: string; data?: EventEntity }> {
         const { error } = createEventSchema.validate(payload);
 
         if (error) {
             return { error: error.message };
         }
 
-        const data = eventRepository.create(payload as CreateEventRequest);
-        return { data };
+        try {
+            const data = await eventRepository.create(payload as CreateEventRequest);
+            return { data };
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : "Unknown error";
+            return { error: message };
+        }
     },
 
-    getAll(): EventEntity[] {
-        return eventRepository.getAll();
+    async getAll(): Promise<{ error?: string; data?: EventEntity[] }> {
+        try {
+            const events = await eventRepository.getAll();
+            return { data: events };
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : "Unknown error";
+            return { error: message };
+        }
     },
 
-    getById(id: string): { error?: string; notFound?: boolean; data?: EventEntity } {
+    async getById(id: string): Promise<{ error?: string; notFound?: boolean; data?: EventEntity }> {
         const { error } = eventIdSchema.validate(id);
 
         if (error) {
             return { error: error.message };
         }
 
-        const event = eventRepository.getById(id);
+        try {
+            const event = await eventRepository.getById(id);
 
-        if (!event) {
-            return { notFound: true };
+            if (!event) {
+                return { notFound: true };
+            }
+
+            return { data: event };
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : "Unknown error";
+            return { error: message };
         }
-
-        return { data: event };
     },
 
-    update(id: string, payload: Partial<UpdateEventRequest>): { error?: string; notFound?: boolean; data?: EventEntity } {
+    async update(id: string, payload: Partial<UpdateEventRequest>): Promise<{ error?: string; notFound?: boolean; data?: EventEntity }> {
         const { error: idError } = eventIdSchema.validate(id);
 
         if (idError) {
@@ -98,37 +114,55 @@ export const eventService = {
             return { error: payloadError.message };
         }
 
-        const existingEvent = eventRepository.getById(id);
+        try {
+            const existingEvent = await eventRepository.getById(id);
 
-        if (!existingEvent) {
-            return { notFound: true };
+            if (!existingEvent) {
+                return { notFound: true };
+            }
+
+            const validatedPayload = value as UpdateEventRequest;
+            const nextCapacity = validatedPayload.capacity ?? existingEvent.capacity;
+            const nextRegistrationCount =
+                validatedPayload.registrationCount ?? existingEvent.registrationCount;
+
+            if (nextRegistrationCount > nextCapacity) {
+                return {
+                    error:
+                        "Validation error: \"registrationCount\" must be less than or equal to \"capacity\"",
+                };
+            }
+
+            const updatedEvent = await eventRepository.updateById(id, validatedPayload);
+
+            if (!updatedEvent) {
+                return { notFound: true };
+            }
+
+            return { data: updatedEvent };
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : "Unknown error";
+            return { error: message };
         }
-
-        const validatedPayload = value as UpdateEventRequest;
-        const nextCapacity = validatedPayload.capacity ?? existingEvent.capacity;
-        const nextRegistrationCount = validatedPayload.registrationCount ?? existingEvent.registrationCount;
-
-        if (nextRegistrationCount > nextCapacity) {
-            return { error: "Validation error: \"registrationCount\" must be less than or equal to \"capacity\"" };
-        }
-
-        const updatedEvent = eventRepository.updateById(id, validatedPayload);
-
-        if (!updatedEvent) {
-            return { notFound: true };
-        }
-
-        return { data: updatedEvent };
     },
 
-    delete(id: string): { error?: string; notFound?: boolean; data?: EventEntity } {
+    async delete(id: string): Promise<{ error?: string; notFound?: boolean; data?: EventEntity }> {
+        const { error } = eventIdSchema.validate(id);
 
-        const deletedEvent = eventRepository.deleteById(id);
-
-        if (!deletedEvent) {
-            return { notFound: true };
+        if (error) {
+            return { error: error.message };
         }
 
-        return { data: deletedEvent };
+        try {
+            const deletedEvent = await eventRepository.deleteById(id);
+
+            if (!deletedEvent) {
+                return { notFound: true }; }
+
+            return { data: deletedEvent };
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : "Unknown error";
+            return { error: message };
+        }
     },
 };

@@ -1,65 +1,100 @@
 import { CreateEventRequest, EventEntity, UpdateEventRequest } from "../models/eventModel";
+import {
+    createDocument,
+    deleteDocument,
+    getDocumentById,
+    getDocuments,
+    updateDocument,
+} from "./firestoreRepository";
 
-const events: EventEntity[] = [];
-let sequence = 0;
+const COLLECTION_NAME = "events";
 
-const nextId = (): string => {
-    sequence += 1;
-    return `evt_${String(sequence).padStart(6, "0")}`;
+const mapSnapshotToEvent = (id: string, data: FirebaseFirestore.DocumentData): EventEntity => {
+    return {
+        id,
+        name: data.name,
+        date: (data.date as Date | string).toString(),
+        capacity: data.capacity,
+        registrationCount: data.registrationCount,
+        status: data.status,
+        category: data.category,
+        createdAt: data.createdAt?.toISOString?.() ?? data.createdAt,
+        updatedAt: data.updatedAt?.toISOString?.() ?? data.updatedAt,
+    };
 };
 
 export const eventRepository = {
-    create(payload: CreateEventRequest): EventEntity {
+    async create(payload: CreateEventRequest): Promise<EventEntity> {
         const now = new Date().toISOString();
 
-        const event: EventEntity = {
-            id: nextId(),
-            name: payload.name,
-            date: new Date(payload.date).toISOString(),
-            capacity: payload.capacity,
+        const dataToStore = {
+            ...payload,
             registrationCount: payload.registrationCount ?? 0,
-            status: payload.status,
-            category: payload.category,
             createdAt: now,
             updatedAt: now,
         };
 
-        events.push(event);
-        return event;
+        const id = await createDocument<CreateEventRequest & { createdAt: string; updatedAt: string }>(
+            COLLECTION_NAME,
+            dataToStore
+        );
+
+        return {
+            id,
+            name: dataToStore.name,
+            date: new Date(dataToStore.date).toISOString(),
+            capacity: dataToStore.capacity,
+            registrationCount: dataToStore.registrationCount,
+            status: dataToStore.status,
+            category: dataToStore.category,
+            createdAt: dataToStore.createdAt,
+            updatedAt: dataToStore.updatedAt,
+        };
     },
 
-    getAll(): EventEntity[] {
-        return events;
+    async getAll(): Promise<EventEntity[]> {
+        const snapshot = await getDocuments(COLLECTION_NAME);
+        return snapshot.docs.map((doc) => mapSnapshotToEvent(doc.id, doc.data()));
     },
 
-    getById(id: string): EventEntity | undefined {
-        return events.find((event) => event.id === id);
+    async getById(id: string): Promise<EventEntity | undefined> {
+        const doc = await getDocumentById(COLLECTION_NAME, id);
+        if (!doc || !doc.exists) {
+            return undefined;
+        }
+        return mapSnapshotToEvent(doc.id, doc.data() || {});
     },
 
-    updateById(id: string, payload: UpdateEventRequest): EventEntity | undefined {
-        const index = events.findIndex((event) => event.id === id);
-
-        if (index === -1) {
+    async updateById(id: string, payload: UpdateEventRequest): Promise<EventEntity | undefined> {
+        const existing = await getDocumentById(COLLECTION_NAME, id);
+        if (!existing || !existing.exists) {
             return undefined;
         }
 
-        const existingEvent = events[index];
         const now = new Date().toISOString();
-
-        const updatedEvent: EventEntity = {
-            ...existingEvent,
+        const existingData = existing.data() || {};
+        const updatedData = {
+            ...existingData,
             ...payload,
-            date: payload.date ? new Date(payload.date).toISOString() : existingEvent.date,
             updatedAt: now,
         };
 
-        events[index] = updatedEvent;
-        return updatedEvent;
+        await updateDocument<UpdateEventRequest>(COLLECTION_NAME, id, {
+            ...payload,
+            updatedAt: now,
+        } as any);
+
+        return mapSnapshotToEvent(id, updatedData);
     },
 
-    deleteById(id: string): EventEntity | undefined {
-        const index = events.findIndex((event) => event.id === id);
-        const [deletedEvent] = events.splice(index, 1);
-        return deletedEvent;
+    async deleteById(id: string): Promise<EventEntity | undefined> {
+        const existing = await getDocumentById(COLLECTION_NAME, id);
+        if (!existing || !existing.exists) {
+            return undefined;
+        }
+
+        const existingData = existing.data() || {};
+        await deleteDocument(COLLECTION_NAME, id);
+        return mapSnapshotToEvent(id, existingData);
     },
 };

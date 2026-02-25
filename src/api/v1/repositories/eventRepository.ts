@@ -33,10 +33,24 @@ export const eventRepository = {
             createdAt: now,
             updatedAt: now,
         };
+        const snapshot = await getDocuments(COLLECTION_NAME);
+        let maxNumericId = 0;
+        snapshot.docs.forEach((doc) => {
+            const match = /^evt_(\d{6})$/.exec(doc.id);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (num > maxNumericId) {
+                    maxNumericId = num;
+                }
+            }
+        });
+        const nextNumericId = maxNumericId + 1;
+        const id = `evt_${String(nextNumericId).padStart(6, "0")}`;
 
-        const id = await createDocument<CreateEventRequest & { createdAt: string; updatedAt: string }>(
+        await createDocument<CreateEventRequest & { createdAt: string; updatedAt: string }>(
             COLLECTION_NAME,
-            dataToStore
+            dataToStore,
+            id
         );
 
         return {
